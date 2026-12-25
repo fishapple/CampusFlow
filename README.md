@@ -1,8 +1,12 @@
-# CampusFlow 校园活动系统 · 开发原型 V0.1
+# CampusFlow 校园活动报名、候补与现场核验系统
 
-依据已有《校园活动系统项目规划书》开展的首轮开发，供软件工程课程汇报和后续迭代。实现了真实数据库读写的本地业务原型；演示账号、活动和报名全部为合成数据。
+[![Tests](https://github.com/fishapple/CampusFlow/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/fishapple/CampusFlow/actions/workflows/tests.yml)
 
-> 2026-12-25 交付验证：SQLite 下 44 项测试中 40 项通过、4 项跳过；在 PostgreSQL 16.16 上 44 项全部通过（含 4 项并发用例），原始输出见 `docs/PostgreSQL验证记录.md`。本次没有新增业务功能，交付文档版本为 V1.0。
+软件工程课程项目实践。项目聚焦校园活动的限额报名、顺序候补、取消递补、随机凭证与现场核验，使用 Django 单体实现。演示账号、活动和报名都是合成数据。
+
+GitHub 仓库：<https://github.com/fishapple/CampusFlow>
+
+> 2026-12-25 验证：SQLite 下 44 项测试中 40 项通过、4 项 PostgreSQL 专用并发测试跳过；在 PostgreSQL 16.16 上 44 项全部通过（含 4 项并发用例）。原始输出见 `docs/PostgreSQL验证记录.md` 和交付包中的 `05_测试与演示证据/PostgreSQL验证/`。
 
 ## 启动
 
@@ -20,7 +24,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 | 核验员 | `checker` | `CampusDemo2026!` |
 | 学生 | `student01` 至 `student08` | `CampusDemo2026!` |
 
-演示数据的时间在首次初始化时生成。候补、报名活动按未来数日安排，开放麦核验窗口为初始化时刻前一小时至后八小时。过期后可通过组织者发布新活动；`seed_demo` 保留既有时间和状态，不会自动重置。没有注册、改密或真实学校登录页面。
+演示数据的时间在首次初始化时生成。候补、报名活动按未来数日安排，开放麦核验窗口为初始化时刻前一小时至后八小时。过期后可通过组织者发布新活动；`seed_demo` 保留既有时间和状态，不会自动重置。
 
 ## 可演示内容
 
@@ -31,7 +35,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 - 自有活动名单、状态统计、UTF-8 BOM CSV 导出与公式前缀处理。
 - 同事务审计，申请序号快照，历史状态保留；响应式中文页面。
 
-默认 SQLite 只证明顺序功能可运行。目标数据库仍是 PostgreSQL；SQLite 不实现所依赖的活动行锁，不能用本地演示声称已经通过规划中的并发验收。
+默认 SQLite 用于顺序功能演示；PostgreSQL 用于验证活动行锁和并发规则。并发测试验证的是数量、顺序和唯一性，吞吐量和延迟可作为后续性能验证的扩展项。
+
+## GitHub 与版本管理
+
+- 仓库地址：<https://github.com/fishapple/CampusFlow>，主分支为 `main`。
+- 功能或文档改动在分支上完成，通过 Pull Request 合并到 `main`；GitHub Actions 在推送和 Pull Request 上运行 SQLite 与 PostgreSQL 两套测试。
+- 提交信息使用 `feat:`、`fix:`、`docs:`、`ci:` 等前缀，便于按类型查看变更；重要交付节点通过 GitHub Release 标记。
+- `.gitignore` 排除 `.venv/`、SQLite 数据库、缓存、日志和生成的静态文件；依赖版本固定在 `requirements.lock`，数据库迁移保存在 `events/migrations/`。
 
 ## 手动安装与检查
 
@@ -49,7 +60,7 @@ python -m venv .venv
 
 ## 切换 PostgreSQL
 
-本次未安装数据库系统服务。如机器已安装 Docker，可选用 `docker compose up -d db`；否则连接已有 PostgreSQL。Docker 不是本地 SQLite 演示的依赖。
+项目使用 PostgreSQL 验证活动行锁和四项并发场景。可以使用已有 PostgreSQL，或运行 `docker compose up -d db`：
 
 ```powershell
 $env:PGDATABASE = 'campusflow'
@@ -62,7 +73,7 @@ $env:PGPORT = '5432'
 .\.venv\Scripts\python manage.py test -v 2
 ```
 
-测试账号需有创建测试数据库权限，或由数据库管理员预建并授予相应权限。四项并发测试只有在真实 PostgreSQL 环境才执行；覆盖 50 账号争抢 20 名额重复 5 轮、10 次重复报名、取消与新申请竞态，以及同一凭证 20 次并发核验。2026-12-25 已在本机 PostgreSQL 16.16（免安装版，临时数据目录，端口 55432）上执行并通过这 4 项测试；测试环境、命令、原始输出和结果说明见 `docs/PostgreSQL验证记录.md` 及交付包 `05_测试与演示证据/PostgreSQL验证/`。这些结果只说明当前 4 个并发场景的规则正确性，不是吞吐量或生产性能验收。
+测试账号需有创建测试数据库权限，或由数据库管理员预建并授予相应权限。四项并发测试只有在真实 PostgreSQL 环境才执行；覆盖 50 账号争抢 20 名额重复 5 轮、10 次重复报名、取消与新申请竞态，以及同一凭证 20 次并发核验。2026-12-25 已在本机 PostgreSQL 16.16（免安装版，临时数据目录，端口 55432）上执行并通过这 4 项测试；测试环境、命令、原始输出和结果说明见 `docs/PostgreSQL验证记录.md` 及交付包 `05_测试与演示证据/PostgreSQL验证/`。
 
 切回 SQLite：在新终端启动且不设置上述变量，或 `Remove-Item Env:PGDATABASE` 后启动。两种数据库各自保存数据，不自动迁移 SQLite 数据。
 
@@ -73,7 +84,7 @@ config/                  Django 设置和入口
 events/models.py         活动、授权、报名、核验和审计模型
 events/services.py       事务、活动行锁、状态规则
 events/forms.py          发布与凭证输入校验
-events/views.py           页面、权限、CSV 和凭证入口
+events/views.py          页面、权限、CSV 和凭证入口
 events/management/       幂等演示数据命令
 events/migrations/       数据库迁移
 events/tests/            业务、页面、演示数据与并发测试
@@ -81,10 +92,10 @@ templates/ static/       本地模板、CSS、SVG
 docs/                    技术说明、开发与测试记录、PostgreSQL验证记录
 ```
 
-## 当前边界
+## 后续扩展
 
-这是课程开发原型，使用 Django 开发服务器和本地演示配置；已完成 PostgreSQL 16.16 下的 4 项并发规则验证，但尚未开展真实用户试用、手机设备扫码、生产部署或性能验收。二维码内是当前访问主机的鉴权预览链接；默认 `127.0.0.1` 地址仅适用于本机，手机扫码联调尚未验证。人工输入 UUID 是可操作的备用入口，页面没有摄像头实时扫码功能。
+本仓库聚焦课程原型的业务规则和并发验证。后续可继续补充真实用户访谈与试用、手机扫码和局域网联调、生产部署配置、性能测试，以及浏览器兼容性等质量检查。二维码使用当前访问主机的地址；本机演示为 `127.0.0.1`，手机访问时需改用局域网地址并验证登录回跳。
 
-密码、用户角色和初始账号由演示命令准备；暂未提供成员管理、自助注册、通知推送或活动编辑功能。完整凭证不会写入审计模型或导出名单；预览 GET URL 含凭证，当前开发服务器访问日志可能包含该 URL，因此只用合成数据。本地密钥和演示密码只用于该原型。
+演示账号由 `seed_demo` 准备；成员管理、自助注册和通知推送可以在后续版本中扩展。完整凭证不会写入审计模型或导出名单；预览 GET URL 含凭证，开发服务器访问日志可能包含该 URL，因此演示数据库使用合成数据。
 
 原规划采用 Django 事务与 PostgreSQL 行锁，其语义参考 [Django 事务文档](https://docs.djangoproject.com/en/5.2/topics/db/transactions/) 和 [select_for_update 文档](https://docs.djangoproject.com/en/5.2/ref/models/querysets/#select-for-update)。
