@@ -1,0 +1,23 @@
+{% load static %}<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block title %}CampusFlow · 校园活动{% endblock %}</title><link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml"><link rel="stylesheet" href="{% static 'app.css' %}"></head>
+<body><a class="skip" href="#main">跳到主要内容</a>
+{% if user.is_authenticated %}
+<aside class="sidebar">
+  <a class="brand" href="{% url 'home' %}"><span class="brand-mark"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 2 10 6-10 6L2 8l10-6Z" fill="white"/><path d="m2 13 10 6 10-6M2 18l10 6 10-6" stroke="white" stroke-width="2"/></svg></span><span>CampusFlow<small>让每次参与，有序发生</small></span></a>
+  <p class="nav-label">工作空间</p>
+  <nav aria-label="主导航">
+    <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">{% include 'events/icon.html' with name='grid' %}活动中心</a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'my' %}active{% endif %}" href="{% url 'my' %}">{% include 'events/icon.html' with name='ticket' %}我的报名</a>
+    {% if organizer %}<a class="nav-link {% if request.resolver_match.url_name == 'manage' %}active{% endif %}" href="{% url 'manage' %}">{% include 'events/icon.html' with name='chart' %}组织者工作台</a>{% endif %}
+    <a class="nav-link {% if request.resolver_match.url_name == 'checkin_events' or request.resolver_match.url_name == 'checkin' %}active{% endif %}" href="{% url 'checkin_events' %}">{% include 'events/icon.html' with name='scan' %}现场核验</a>
+  </nav>
+  <div class="sidebar-note"><span class="eyebrow">从报名到入场</span><strong>名额有上限，<br>参与有回音。</strong><p>限额报名 · 顺序候补<br>资格凭证 · 一次核验</p><span class="version">开发原型 V0.1</span></div>
+  <div class="sidebar-bottom"><span class="dot"></span>本地演示环境<small>{{ db_label }}</small></div>
+</aside>
+<div class="app-shell"><header class="topbar"><span class="breadcrumb">校园活动 / <strong>{% block breadcrumb %}工作空间{% endblock %}</strong></span><div class="account"><span class="env-tag">合成数据演示</span><span class="avatar">{{ user.first_name|default:user.username|slice:':1' }}</span><span>{{ user.get_full_name|default:user.username }}<small>{% if organizer %}活动组织者{% else %}{{ user.username }}{% endif %}</small></span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text-button" type="submit">退出</button></form></div></header>
+{% endif %}
+<main id="main" class="{% if user.is_authenticated %}main{% else %}auth-main{% endif %}">
+{% for message in messages %}<div class="message {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
+{% block content %}{% endblock %}
+{% if user.is_authenticated %}<footer>CampusFlow · 校园活动报名与核验系统 <span>课程实践 / 初步开发 · 数据为模拟样例</span></footer>{% endif %}
+</main>{% if user.is_authenticated %}</div>{% endif %}</body></html>
